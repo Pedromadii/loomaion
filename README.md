@@ -31,15 +31,20 @@ Requisitos: Mac con chip Apple (M1 o posterior) y macOS 15 Sequoia o posterior.
 
 > Al instalar una versión nueva, puede que macOS vuelva a pedir esos permisos (pasa con las apps no firmadas por Apple).
 
-## Conectar Google Drive (una vez, unos 10 minutos)
+## Conectar Google Drive
 
-La primera vez que abres la app se abren los **Ajustes**, con estos mismos pasos y botones que llevan a cada página:
+Necesitas el archivo de credenciales `client_secret_….json` que se descarga en Google Cloud Console, en *Clientes OAuth → App de escritorio → Descargar JSON*.
 
-1. Entra en [Google Cloud Console](https://console.cloud.google.com/projectcreate) y crea un proyecto llamado «Loomaion».
-2. [Activa la API de Google Drive](https://console.cloud.google.com/apis/library/drive.googleapis.com) en ese proyecto.
-3. Configura la [pantalla de consentimiento](https://console.cloud.google.com/auth/branding): tipo **Externo**, nombre «Loomaion» y tu email. Después, en **Público** (Audience), pulsa **Publicar app**. Si no lo haces, Google te desconectará cada 7 días.
-4. [Crea un cliente OAuth](https://console.cloud.google.com/auth/clients/create) de tipo **App de escritorio** y copia el **ID de cliente** y el **secreto**.
-5. Pégalos en Loomaion → Ajustes y pulsa **Conectar con Google**. Si Google avisa de que la app no está verificada, pulsa **Configuración avanzada → Ir a Loomaion**. Es tu propia app y solo tiene acceso a los archivos que ella misma crea en tu Drive (permiso `drive.file`).
+1. Déjalo en tu carpeta **Descargas**.
+2. En Loomaion → Ajustes, pulsa **Conectar con Google**. Si estás en el editor, también vale **Subir a Google Drive**.
+3. La app encuentra el archivo sola, abre el navegador para iniciar sesión y queda conectada para siempre. Si el archivo no está en Descargas, te pide que lo elijas.
+
+Si Google muestra un error al iniciar sesión:
+- **«Acceso bloqueado»** o **«no ha completado el proceso de verificación»**: en Google Cloud → Pantalla de consentimiento → **Público**, pulsa **Publicar app**, o añade tu email como usuario de prueba.
+- **«Google no ha verificado esta aplicación»**: pulsa **Configuración avanzada → Ir a Loomaion**. Es tu propia app y solo accede a los archivos que ella misma crea en tu Drive.
+- **Error de la API de Drive al subir**: [activa la Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) en tu proyecto.
+
+> El archivo de credenciales no está incluido en el repositorio porque es público.
 
 ## Uso
 

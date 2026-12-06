@@ -237,10 +237,13 @@ final class EditorModel: ObservableObject {
 
     func upload() async {
         let auth = GoogleAuth.shared
-        guard auth.isSignedIn else {
-            WindowManager.shared.showSettings()
-            Alerts.show("Conecta Google Drive", "Para subir vídeos, conecta tu cuenta de Google en Ajustes (solo hay que hacerlo una vez).")
-            return
+        if !auth.isSignedIn {
+            do {
+                guard try await auth.connect() else { return }
+            } catch {
+                status = .failed(error.localizedDescription)
+                return
+            }
         }
         guard let file = await exportIfNeeded() else { return }
         status = .uploading(0)

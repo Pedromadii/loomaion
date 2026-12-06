@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import Network
 import Security
+import UniformTypeIdentifiers
 
 enum AuthError: LocalizedError {
     case notConfigured
@@ -12,6 +13,7 @@ enum AuthError: LocalizedError {
     case cancelled
     case expired
     case server(String)
+    case badJSON
 
     var errorDescription: String? {
         switch self {
@@ -22,6 +24,7 @@ enum AuthError: LocalizedError {
         case .cancelled: return "Se canceló la conexión con Google (o tardó demasiado)."
         case .expired: return "La sesión de Google caducó. Vuelve a conectar tu cuenta en Ajustes."
         case .server(let body): return "Error de Google: \(body)"
+        case .badJSON: return "Ese archivo no es un JSON de credenciales de Google (client_secret_….json)."
         }
     }
 }
@@ -210,6 +213,62 @@ final class GoogleAuth: ObservableObject {
     }
 
     var isConfigured: Bool { !clientID.isEmpty && !clientSecret.isEmpty }
+
+    // MARK: Credentials from the JSON downloaded from Google Cloud
+
+    /// Reads a `client_secret_….json` file (as downloaded from Google Cloud Console).
+    func importClientJSON(from url: URL) throws {
+        let data = try Data(contentsOf: url)
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let body = (root["installed"] ?? root["web"]) as? [String: Any],
+              let id = body["client_id"] as? String, !id.isEmpty,
+              let secret = body["client_secret"] as? String, !secret.isEmpty else {
+            throw AuthError.badJSON
+        }
+        saveCredentials(clientID: id, clientSecret: secret)
+    }
+
+    /// Looks for the most recent `client_secret_*.json` in ~/Downloads (and the Desktop).
+    func findClientJSON() -> URL? {
+        let fm = FileManager.default
+        let folders = [FileManager.SearchPathDirectory.downloadsDirectory, .desktopDirectory]
+            .compactMap { fm.urls(for: $0, in: .userDomainMask).first }
+        var candidates: [(URL, Date)] = []
+        for folder in folders {
+            let items = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            for item in items where item.lastPathComponent.hasPrefix("client_secret") && item.pathExtension.lowercased() == "json" {
+                let date = (try? item.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                candidates.append((item, date))
+            }
+        }
+        return candidates.max { $0.1 < $1.1 }?.0
+    }
+
+    /// Asks the user to pick the JSON file.
+    func pickClientJSON() -> URL? {
+        NSApp.activate()
+        let panel = NSOpenPanel()
+        panel.title = "Elige el archivo de credenciales de Google (client_secret_….json)"
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    /// One-click connection: finds the credentials JSON if needed, then signs in.
+    /// Returns false if the user cancelled choosing the file.
+    @discardableResult
+    func connect() async throws -> Bool {
+        // The downloaded JSON always wins (it fixes credentials pasted incorrectly before).
+        if let found = findClientJSON(), (try? importClientJSON(from: found)) != nil {
+            // loaded
+        } else if !isConfigured {
+            guard let picked = pickClientJSON() else { return false }
+            try importClientJSON(from: picked)
+        }
+        try await signIn()
+        return true
+    }
 
     func saveCredentials(clientID: String, clientSecret: String) {
         let id = clientID.trimmingCharacters(in: .whitespacesAndNewlines)

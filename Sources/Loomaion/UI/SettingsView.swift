@@ -59,7 +59,7 @@ struct SettingsView: View {
         .onAppear {
             clientID = auth.clientID
             clientSecret = auth.clientSecret
-            showGuide = !auth.isSignedIn
+            showGuide = false
         }
     }
 
@@ -81,39 +81,71 @@ struct SettingsView: View {
                 Button("Desconectar cuenta", role: .destructive) { auth.signOut() }
             }
         } else {
-            DisclosureGroup("Cómo conseguir el ID y el secreto (una sola vez, unos 10 minutos)", isExpanded: $showGuide) {
-                VStack(alignment: .leading, spacing: 10) {
-                    step(1, "Entra en Google Cloud Console con tu cuenta de Google y crea un proyecto nuevo llamado «Loomaion».",
-                         link: ("Abrir Google Cloud Console", "https://console.cloud.google.com/projectcreate"))
-                    step(2, "Activa la API de Google Drive para ese proyecto (botón «Habilitar»).",
-                         link: ("Activar Google Drive API", "https://console.cloud.google.com/apis/library/drive.googleapis.com"))
-                    step(3, "Configura la pantalla de consentimiento: tipo «Externo», nombre «Loomaion» y tu email. Luego, en «Público» (Audience), pulsa «Publicar app» para que la sesión no caduque cada 7 días.",
-                         link: ("Abrir pantalla de consentimiento", "https://console.cloud.google.com/auth/branding"))
-                    step(4, "Crea un cliente OAuth de tipo «App de escritorio» (Desktop app) y copia el ID de cliente y el secreto.",
-                         link: ("Crear cliente OAuth", "https://console.cloud.google.com/auth/clients/create"))
-                    step(5, "Pégalos aquí abajo y pulsa «Conectar con Google». Si Google avisa de que la app no está verificada, pulsa «Configuración avanzada» → «Ir a Loomaion»: es tu propia app.", link: nil)
+            VStack(alignment: .leading, spacing: 8) {
+                if auth.isConfigured {
+                    Label("Credenciales de Google cargadas", systemImage: "checkmark.seal.fill")
+                        .foregroundStyle(.green)
+                    Text("Pulsa «Conectar con Google» e inicia sesión en el navegador.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Pulsa «Conectar con Google». Loomaion buscará en tu carpeta Descargas el archivo client_secret_….json que bajaste de Google Cloud. Si no lo encuentra, te pedirá que lo elijas.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.vertical, 6)
             }
 
-            TextField("ID de cliente", text: $clientID, prompt: Text("123…apps.googleusercontent.com"))
-            SecureField("Secreto de cliente", text: $clientSecret, prompt: Text("GOCSPX-…"))
-
             if let authError {
-                Text(authError).font(.caption).foregroundStyle(.red)
+                Text(authError).font(.caption).foregroundStyle(.red).textSelection(.enabled)
             }
 
             HStack {
                 if connecting {
                     ProgressView().controlSize(.small)
-                    Text("Termina el proceso en el navegador…").font(.caption).foregroundStyle(.secondary)
+                    Text("Termina el inicio de sesión en el navegador…").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button("Elegir archivo JSON…") {
+                    if let url = auth.pickClientJSON() {
+                        do {
+                            try auth.importClientJSON(from: url)
+                            clientID = auth.clientID
+                            clientSecret = auth.clientSecret
+                            connect(useFields: false)
+                        } catch {
+                            authError = error.localizedDescription
+                        }
+                    }
+                }
+                .disabled(connecting)
                 Button("Conectar con Google") {
-                    connect()
+                    connect(useFields: false)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(connecting || clientID.trimmingCharacters(in: .whitespaces).isEmpty || clientSecret.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(connecting)
+            }
+
+            DisclosureGroup("Introducir el ID y el secreto a mano") {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField("ID de cliente", text: $clientID, prompt: Text("123…apps.googleusercontent.com"))
+                    SecureField("Secreto de cliente", text: $clientSecret, prompt: Text("GOCSPX-…"))
+                    HStack {
+                        Spacer()
+                        Button("Guardar y conectar") { connect(useFields: true) }
+                            .disabled(connecting || clientID.trimmingCharacters(in: .whitespaces).isEmpty || clientSecret.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            DisclosureGroup("¿Te sale un error de Google al iniciar sesión?", isExpanded: $showGuide) {
+                VStack(alignment: .leading, spacing: 10) {
+                    step(1, "«Acceso bloqueado» o «no ha completado el proceso de verificación»: en la pantalla de consentimiento, pestaña «Público», pulsa «Publicar app» (o añade tu email como usuario de prueba).",
+                         link: ("Abrir «Público» en Google Cloud", "https://console.cloud.google.com/auth/audience"))
+                    step(2, "«Google no ha verificado esta aplicación»: pulsa «Configuración avanzada» → «Ir a Loomaion». Es tu propia app.", link: nil)
+                    step(3, "Error al subir sobre la API de Drive: activa la Google Drive API en tu proyecto.",
+                         link: ("Activar Google Drive API", "https://console.cloud.google.com/apis/library/drive.googleapis.com"))
+                }
+                .padding(.vertical, 6)
             }
         }
     }
@@ -134,16 +166,20 @@ struct SettingsView: View {
         }
     }
 
-    private func connect() {
+    private func connect(useFields: Bool) {
         authError = nil
-        auth.saveCredentials(clientID: clientID, clientSecret: clientSecret)
+        if useFields {
+            auth.saveCredentials(clientID: clientID, clientSecret: clientSecret)
+        }
         connecting = true
         Task {
             do {
-                try await auth.signIn()
+                try await auth.connect()
             } catch {
                 authError = error.localizedDescription
             }
+            clientID = auth.clientID
+            clientSecret = auth.clientSecret
             connecting = false
         }
     }
