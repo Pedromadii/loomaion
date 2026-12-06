@@ -1,0 +1,44 @@
+name: Build Loomaion
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build app and DMG
+        run: BUILD_NUMBER=${{ github.run_number }} ./scripts/build-app.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Loomaion
+          path: dist/Loomaion.dmg
+
+      - name: Publish download (release "app-latest")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete app-latest --yes --cleanup-tag || true
+          gh release create app-latest dist/Loomaion.dmg \
+            --target "${{ github.sha }}" \
+            --title "Loomaion — última versión (build ${{ github.run_number }})" \
+            --notes "Descarga **Loomaion.dmg**, ábrelo y arrastra Loomaion a Aplicaciones. Instrucciones completas en el README." \
+            --latest
