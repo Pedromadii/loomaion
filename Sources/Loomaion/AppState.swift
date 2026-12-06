@@ -55,6 +55,13 @@ final class AppState: ObservableObject {
     @Published var quality: VideoQuality { didSet { defaults.set(quality.rawValue, forKey: "quality") } }
     @Published var countdownEnabled: Bool { didSet { defaults.set(countdownEnabled, forKey: "countdownEnabled") } }
     @Published var makeLinkPublic: Bool { didSet { defaults.set(makeLinkPublic, forKey: "makeLinkPublic") } }
+    /// Where finished videos go. nil until the user chooses on the welcome screen.
+    @Published var saveDestination: SaveDestination? {
+        didSet { defaults.set(saveDestination?.rawValue, forKey: "saveDestination") }
+    }
+    @Published var showWelcomeOnLaunch: Bool { didSet { defaults.set(showWelcomeOnLaunch, forKey: "showWelcomeOnLaunch") } }
+
+    var destination: SaveDestination { saveDestination ?? .local }
 
     // MARK: Components
     private let recorder = Recorder()
@@ -80,6 +87,8 @@ final class AppState: ObservableObject {
         quality = VideoQuality(rawValue: defaults.string(forKey: "quality") ?? "") ?? .hd1080
         countdownEnabled = defaults.object(forKey: "countdownEnabled") as? Bool ?? true
         makeLinkPublic = defaults.object(forKey: "makeLinkPublic") as? Bool ?? true
+        saveDestination = SaveDestination(rawValue: defaults.string(forKey: "saveDestination") ?? "")
+        showWelcomeOnLaunch = defaults.object(forKey: "showWelcomeOnLaunch") as? Bool ?? false
 
         loadRecent()
         refreshDevices()
@@ -304,6 +313,25 @@ final class AppState: ObservableObject {
         var total = accumulated
         if let since = activeSince { total += Date().timeIntervalSince(since) }
         elapsed = total
+    }
+
+    // MARK: - Quit
+
+    /// Quits for real: stops the camera and any recording, then makes sure the process exits.
+    func quit() {
+        if isRecording {
+            guard Alerts.confirm("Hay una grabación en curso", "Si sales ahora se perderá.", confirm: "Salir", destructive: true) else { return }
+        }
+        GoogleAuth.shared.cancelSignIn()
+        bubble.hide()
+        controlBar.hide()
+        countdown.hide()
+        Task {
+            if isRecording { await recorder.cancel() }
+            NSApp.terminate(nil)
+        }
+        // Safety net: never stay alive in the background after "Salir".
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { exit(0) }
     }
 
     // MARK: - Recent recordings

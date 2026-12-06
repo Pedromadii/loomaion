@@ -41,6 +41,13 @@ struct SettingsView: View {
             }
 
             Section {
+                Picker("Guardar los vídeos en", selection: Binding(
+                    get: { state.destination },
+                    set: { state.saveDestination = $0 }
+                )) {
+                    ForEach(SaveDestination.allCases) { d in Text(d.title).tag(d) }
+                }
+                Toggle("Preguntar dónde guardar cada vez que abra la app", isOn: $state.showWelcomeOnLaunch)
                 Toggle("Abrir Loomaion al iniciar sesión", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
                         do {
@@ -117,11 +124,14 @@ struct SettingsView: View {
                     }
                 }
                 .disabled(connecting)
-                Button("Conectar con Google") {
-                    connect(useFields: false)
+                if connecting {
+                    Button("Cancelar") { auth.cancelSignIn() }
+                } else {
+                    Button("Conectar con Google") {
+                        connect(useFields: false)
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(connecting)
             }
 
             DisclosureGroup("Introducir el ID y el secreto a mano") {

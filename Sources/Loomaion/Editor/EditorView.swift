@@ -191,14 +191,29 @@ struct EditorView: View {
                     .frame(maxWidth: 340)
                 Spacer()
                 Button("Descartar", role: .destructive) { onClose() }
-                Button("Guardar en el Mac") { Task { await model.saveLocally() } }
-                Button {
-                    Task { await model.upload() }
-                } label: {
-                    Label("Subir a Google Drive", systemImage: "icloud.and.arrow.up")
+                if AppState.shared.destination == .drive {
+                    Button("Guardar solo en el Mac") { Task { await model.saveLocally() } }
+                    Button {
+                        Task { await model.upload() }
+                    } label: {
+                        Label("Subir a Google Drive", systemImage: "icloud.and.arrow.up")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.return, modifiers: .command)
+                } else {
+                    Button {
+                        Task { await model.upload() }
+                    } label: {
+                        Label("Subir a Drive", systemImage: "icloud.and.arrow.up")
+                    }
+                    Button {
+                        Task { await model.saveLocally() }
+                    } label: {
+                        Label("Guardar en el Mac", systemImage: "internaldrive")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.return, modifiers: .command)
                 }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.return, modifiers: .command)
             }
 
         case .exporting(let p):

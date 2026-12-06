@@ -30,16 +30,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppState.shared.togglePause()
         }
 
-        // First launch: open settings so Google Drive can be connected.
-        if !UserDefaults.standard.bool(forKey: "didLaunchBefore") {
-            UserDefaults.standard.set(true, forKey: "didLaunchBefore")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                MainActor.assumeIsolated { WindowManager.shared.showSettings() }
+        // Ask where to save (Mac or Google Drive) until chosen, or every launch if requested.
+        let state = AppState.shared
+        if state.saveDestination == nil || state.showWelcomeOnLaunch {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                MainActor.assumeIsolated { WindowManager.shared.showWelcome() }
             }
         }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { .terminateNow }
 
     @MainActor @objc func openSettings() {
         WindowManager.shared.showSettings()

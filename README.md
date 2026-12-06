@@ -15,21 +15,24 @@ Grabador de pantalla tipo Loom para Mac. Vive en la barra de menús, graba tu pa
 
 Requisitos: Mac con chip Apple (M1 o posterior) y macOS 15 Sequoia o posterior.
 
-## Instalación
+## Instalación (y actualizaciones)
 
-1. Descarga **Loomaion.dmg** desde la [última versión](https://github.com/pedromadii/loomaion/releases/tag/app-latest).
-2. Ábrelo y arrastra **Loomaion** a **Aplicaciones**.
-3. La app no está firmada por Apple, así que la primera vez:
-   - Abre Loomaion desde Aplicaciones. macOS dirá que no puede comprobarla; pulsa **OK**.
-   - Ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el final y pulsa **Abrir igualmente**.
+Abre **Terminal** (pulsa ⌘ Espacio y escribe «Terminal»), pega esto y pulsa Intro:
 
-   O bien, en Terminal, una sola vez:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/Loomaion.app
-   ```
-4. Al grabar por primera vez, macOS pedirá permisos de **Grabación de pantalla**, **Cámara** y **Micrófono**. Acéptalos. Si te pide reabrir la app tras dar el permiso de pantalla, hazlo.
+```bash
+curl -fsSL https://github.com/Pedromadii/loomaion/releases/download/app-latest/install.sh | bash
+```
 
-> Al instalar una versión nueva, puede que macOS vuelva a pedir esos permisos (pasa con las apps no firmadas por Apple).
+Este comando descarga la app, la instala en Aplicaciones y la abre. macOS no la bloquea. Usa el mismo comando para actualizar.
+
+Al abrirla, elige si quieres guardar los vídeos **en tu Mac** o **en Google Drive**. Al grabar por primera vez, acepta los permisos de **Grabación de pantalla**, **Cámara** y **Micrófono**. Si macOS te pide reabrir la app tras el permiso de pantalla, hazlo.
+
+<details><summary>Instalación manual con el .dmg</summary>
+
+Descarga [Loomaion.dmg](https://github.com/Pedromadii/loomaion/releases/download/app-latest/Loomaion.dmg) y arrastra la app a Aplicaciones. Como no está firmada por Apple, macOS la bloqueará. Ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+</details>
+
+**Para cerrarla del todo**: icono ⏺ → **Salir**. Cerrar una ventana solo la oculta, porque la app sigue viviendo en la barra de menús.
 
 ## Conectar Google Drive
 

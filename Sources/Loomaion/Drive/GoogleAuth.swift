@@ -201,6 +201,7 @@ final class GoogleAuth: ObservableObject {
     @Published private(set) var clientID: String
     @Published private(set) var clientSecret: String
 
+    private var activeServer: LoopbackServer?
     private var accessTokenValue: String?
     private var accessTokenExpiry: Date?
     private let defaults = UserDefaults.standard
@@ -288,7 +289,10 @@ final class GoogleAuth: ObservableObject {
         let verifier = Self.randomURLSafe(64)
         let challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
 
+        activeServer?.cancel()
         let server = try LoopbackServer(expectedState: state)
+        activeServer = server
+        defer { if activeServer === server { activeServer = nil } }
         let port = try await server.start()
         let redirect = "http://127.0.0.1:\(port)"
 
@@ -334,6 +338,12 @@ final class GoogleAuth: ObservableObject {
         defaults.set(true, forKey: "googleSignedIn")
         UserDefaults.standard.removeObject(forKey: "driveFolderID")
         NSApp.activate()
+    }
+
+    /// Stops waiting for the browser (e.g. Google showed an error and never came back).
+    func cancelSignIn() {
+        activeServer?.cancel()
+        activeServer = nil
     }
 
     func signOut() {

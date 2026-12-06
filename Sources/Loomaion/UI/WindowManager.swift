@@ -11,6 +11,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
     private var shouldCloseHandlers: [ObjectIdentifier: () -> Bool] = [:]
     private var closeHandlers: [ObjectIdentifier: () -> Void] = [:]
     private var settingsWindow: NSWindow?
+    private var welcomeWindow: NSWindow?
 
     @discardableResult
     func present<V: View>(
@@ -61,6 +62,27 @@ final class WindowManager: NSObject, NSWindowDelegate {
             title: "Ajustes de Loomaion",
             size: NSSize(width: 620, height: 720),
             onClose: { [weak self] in self?.settingsWindow = nil }
+        )
+    }
+
+    func showWelcome() {
+        if let welcomeWindow {
+            NSApp.activate()
+            welcomeWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        welcomeWindow = present(
+            WelcomeView(state: AppState.shared, auth: GoogleAuth.shared) { [weak self] in
+                self?.welcomeWindow?.close()
+            },
+            title: "Bienvenido a Loomaion",
+            size: NSSize(width: 640, height: 500),
+            resizable: false,
+            onClose: { [weak self] in
+                self?.welcomeWindow = nil
+                // Closing without choosing means "save on the Mac".
+                if AppState.shared.saveDestination == nil { AppState.shared.saveDestination = .local }
+            }
         )
     }
 

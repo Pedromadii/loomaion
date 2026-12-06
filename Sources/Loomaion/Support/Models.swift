@@ -61,6 +61,27 @@ enum VideoQuality: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum SaveDestination: String, CaseIterable, Identifiable, Codable {
+    case local
+    case drive
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .local: return "Mi Mac"
+        case .drive: return "Google Drive"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .local: return "internaldrive"
+        case .drive: return "icloud.and.arrow.up"
+        }
+    }
+}
+
 struct DeviceOption: Identifiable, Hashable {
     let id: String
     let name: String

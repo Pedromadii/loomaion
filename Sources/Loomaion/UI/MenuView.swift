@@ -68,7 +68,7 @@ struct MenuView: View {
             Image(systemName: "record.circle.fill").foregroundStyle(.red)
             Text("Loomaion").font(.headline)
             Spacer()
-            if !auth.isSignedIn {
+            if state.destination == .drive && !auth.isSignedIn {
                 Button {
                     openSettings()
                 } label: {
@@ -156,6 +156,17 @@ struct MenuView: View {
                     .labelsHidden()
                     .disabled(!state.microphoneEnabled)
                 }
+            }
+
+            row("tray.and.arrow.down", "Guardar en") {
+                Picker("", selection: Binding(
+                    get: { state.destination },
+                    set: { state.saveDestination = $0 }
+                )) {
+                    ForEach(SaveDestination.allCases) { d in Text(d.title).tag(d) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
 
             row("speaker.wave.2", "Sonido del Mac") {
@@ -288,11 +299,12 @@ struct MenuView: View {
                 Label("Ajustes", systemImage: "gearshape")
             }
             Button {
-                NSApp.terminate(nil)
+                closeMenu()
+                state.quit()
             } label: {
-                Image(systemName: "power")
+                Label("Salir", systemImage: "power")
             }
-            .help("Salir de Loomaion")
+            .help("Cerrar Loomaion por completo")
         }
         .buttonStyle(.borderless)
         .labelStyle(.titleAndIcon)
